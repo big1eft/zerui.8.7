@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">测试记录详情</h4>
+            {% if current_user.is_admin %}
+                <div>
+                    <a href="{{ url_for('records.update_record', record_id=record.id) }}" class="btn btn-sm btn-outline-primary">编辑</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">删除</button>
+                </div>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <h5><strong>序号:</strong> {{ record.serial_number }}</h5>
+                </div>
+                <div class="col-md-6">
+                    <h5>
+                        <strong>测试结果:</strong>
+                        {% if record.test_result == 'success' %}
+                            {% if record.marks|length > 0 %}
+                                <span class="badge bg-warning text-dark">成功但有标记</span>
+                            {% else %}
+                                <span class="badge bg-success">成功</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-danger">失败</span>
+                        {% endif %}
+                    </h5>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <h5><strong>测试项目:</strong> {{ record.test_item }}</h5>
+            </div>
+
+            <div class="mb-3">
+                <h5><strong>测试时间:</strong> {{ record.test_time.strftime('%Y-%m-%d %H:%M:%S') if record.test_time else '未知时间' }}</h5>
+            </div>
+
+            <div class="mb-4">
+                <h5><strong>接收数据:</strong></h5>
+                <pre class="bg-light p-3 rounded">{{ record.received_data }}</pre>
+            </div>
+
+            <hr>
+
+            <div class="mt-4">
+                <h5 class="mb-3">不合格标记</h5>
+                {% if current_user.is_authenticated %}
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">添加标记</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('marks.new_mark', record_id=record.id) }}">
+                                {{ mark_form.hidden_tag() }}
+                                <div class="mb-3">
+                                    {{ mark_form.content.label(class="form-label") }}
+                                    {{ mark_form.content(class="form-control", rows=3, placeholder="输入不合格标记内容...") }}
+                                </div>
+                                <div class="d-grid">
+                                    {{ mark_form.submit(class="btn btn-primary") }}
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if record.marks|length > 0 %}
+                    <div class="list-group">
+                        {% for mark in record.marks %}
+                            <div class="list-group-item list-group-item-action mb-2">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">标记 #{{ loop.index }}</h6>
+                                    <small>添加于 {{ mark.date_posted.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                                </div>
+                                <p class="mb-1">{{ mark.content }}</p>
+                                <small>添加者: {{ mark.author.username }}</small>
+                                {% if current_user.is_authenticated and (current_user.id == mark.author.id or current_user.is_admin) %}
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('marks.update_mark', mark_id=mark.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger delete-mark-btn" data-mark-id="{{ mark.id }}" data-bs-toggle="modal" data-bs-target="#deleteMarkModal">删除</button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <p>暂无不合格标记</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除标记模态框 -->
+<div class="modal fade" id="deleteMarkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除此标记吗？此操作不可撤销。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form id="deleteMarkForm" method="POST">
+                    <button type="submit" class="btn btn-danger">删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteMarkModal'));
+    const deleteForm = document.getElementById('deleteMarkForm');
+    
+    document.querySelectorAll('.delete-mark-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const markId = this.getAttribute('data-mark-id');
+            deleteForm.action = `/mark/${markId}/delete`;
+            deleteModal.show();
+        });
+    });
+});
+</script>
+
+<!-- 删除记录模态框 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除此测试记录吗？此操作不可撤销，相关的所有标记也将被删除。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form method="POST" action="{{ url_for('records.delete_record', record_id=record.id) }}">
+                    <button type="submit" class="btn btn-danger">删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

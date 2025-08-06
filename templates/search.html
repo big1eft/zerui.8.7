@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">测试记录搜索</h2>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('search.search_records') }}">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="serial_number" class="form-label">序号</label>
+                        <input type="text" class="form-control" id="serial_number" name="serial_number" value="{{ request.args.get('serial_number', '') }}" placeholder="输入序号">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="test_item" class="form-label">测试项目</label>
+                        <input type="text" class="form-control" id="test_item" name="test_item" value="{{ request.args.get('test_item', '') }}" placeholder="输入测试项目">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="test_result" class="form-label">测试结果</label>
+                        <select class="form-select" id="test_result" name="test_result">
+                            <option value="">全部结果</option>
+                            <option value="success" {% if request.args.get('test_result') == 'success' %}selected{% endif %}>成功</option>
+                            <option value="failure" {% if request.args.get('test_result') == 'failure' %}selected{% endif %}>失败</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="start_time" class="form-label">开始时间</label>
+                        <input type="datetime-local" class="form-control" id="start_time" name="start_time" value="{{ request.args.get('start_time', '') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="end_time" class="form-label">结束时间</label>
+                        <input type="datetime-local" class="form-control" id="end_time" name="end_time" value="{{ request.args.get('end_time', '') }}">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">搜索</button>
+                    <a href="{{ url_for('search.search_records') }}" class="btn btn-outline-secondary">重置</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if records is not none %}
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">搜索结果</h5>
+                <span class="badge bg-secondary">共 {{ records|length }} 条记录</span>
+            </div>
+            <div class="card-body">
+                {% if records|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>序号</th>
+                                    <th>测试项目</th>
+                                    <th>测试结果</th>
+                                    <th>测试时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in records %}
+                                    <tr>
+                                        <td>{{ record.serial_number }}</td>
+                                        <td>{{ record.test_item }}</td>
+                                        <td>
+                                            {% if record.test_result == 'success' %}
+                                                {% if record.marks|length > 0 %}
+                                                    <span class="badge bg-warning text-dark">成功但有标记</span>
+                                                {% else %}
+                                                    <span class="badge bg-success">成功</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="badge bg-danger">失败</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ record.test_time.strftime('%Y-%m-%d %H:%M:%S.%f')[:-1] }}</td>
+                                        <td>
+                                            <a href="{{ url_for('records.record_detail', record_id=record.id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <p>没有找到符合条件的测试记录</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">测试结果统计仪表盘</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card dashboard-card bg-success text-white">
+                <div class="stat-value">{{ success }}</div>
+                <div class="stat-label">测试成功</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card dashboard-card bg-warning text-dark">
+                <div class="stat-value">{{ marked }}</div>
+                <div class="stat-label">成功但标记不合格</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card dashboard-card bg-danger text-white">
+                <div class="stat-value">{{ failure }}</div>
+                <div class="stat-label">测试失败</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">测试结果分布</h5>
+            <div class="d-flex justify-content-center">
+                <div style="width: 500px; height: 500px;">
+                    <canvas id="resultsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 获取统计数据
+        const success = {{ success }};
+        const marked = {{ marked }};
+        const failure = {{ failure }};
+        const total = {{ total }};
+
+        // 如果没有数据，显示提示信息
+        if (total === 0) {
+            const chartContainer = document.querySelector('#resultsChart').parentElement;
+            chartContainer.innerHTML = '<div class="text-center text-muted">暂无测试数据可供统计</div>';
+            return;
+        }
+
+        // 计算百分比
+        const successPercent = ((success / total) * 100).toFixed(1);
+        const markedPercent = ((marked / total) * 100).toFixed(1);
+        const failurePercent = ((failure / total) * 100).toFixed(1);
+
+        // 创建饼图
+        const ctx = document.getElementById('resultsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: [
+                    `测试成功 (${success} 条, ${successPercent}%)`,
+                    `成功但标记不合格 (${marked} 条, ${markedPercent}%)`,
+                    `测试失败 (${failure} 条, ${failurePercent}%)`
+                ],
+                datasets: [{
+                    data: [success, marked, failure],
+                    backgroundColor: [
+                        '#28a745',  // 成功 - 绿色
+                        '#ffc107',  // 标记 - 黄色
+                        '#dc3545'   // 失败 - 红色
+                    ],
+                    borderColor: [
+                        '#ffffff',
+                        '#ffffff',
+                        '#ffffff'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                size: 14
+                            },
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
